@@ -22,9 +22,11 @@ export function useSSE(
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const reconnectCountRef = useRef(0)
   const optionsRef = useRef(options)
+  const connectRef = useRef<() => void>(() => {})
 
-  // Update optionsRef on every render to ensure callbacks are always fresh
-  optionsRef.current = options
+  useEffect(() => {
+    optionsRef.current = options
+  })
 
   const connect = useCallback(() => {
     // Schließe bestehende Verbindung falls vorhanden
@@ -58,30 +60,44 @@ export function useSSE(
       const delay = Math.min(1000 * Math.pow(2, reconnectCountRef.current), 30000)
       reconnectCountRef.current++
       setReconnectCount(reconnectCountRef.current)
-      reconnectTimerRef.current = setTimeout(connect, delay)
+      reconnectTimerRef.current = setTimeout(() => {
+        connectRef.current()
+      }, delay)
     }
 
     es.addEventListener('game_started', (e: MessageEvent) => {
       try {
         optionsRef.current.onGameStarted?.(JSON.parse(e.data))
-      } catch {}
+      } catch (err) {
+        console.error('Error parsing game_started SSE data', err)
+      }
     })
     es.addEventListener('move_executed', (e: MessageEvent) => {
       try {
         optionsRef.current.onMoveExecuted?.(JSON.parse(e.data))
-      } catch {}
+      } catch (err) {
+        console.error('Error parsing move_executed SSE data', err)
+      }
     })
     es.addEventListener('turn_changed', (e: MessageEvent) => {
       try {
         optionsRef.current.onTurnChanged?.(JSON.parse(e.data))
-      } catch {}
+      } catch (err) {
+        console.error('Error parsing turn_changed SSE data', err)
+      }
     })
     es.addEventListener('game_ended', (e: MessageEvent) => {
       try {
         optionsRef.current.onGameEnded?.(JSON.parse(e.data))
-      } catch {}
+      } catch (err) {
+        console.error('Error parsing game_ended SSE data', err)
+      }
     })
   }, [sessionId])
+
+  useEffect(() => {
+    connectRef.current = connect
+  }, [connect])
 
   useEffect(() => {
     if (sessionId === null) return
