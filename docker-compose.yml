@@ -1,14 +1,10 @@
 services:
   frontend:
-    build:
-      context: .
-      args:
-        VITE_API_BASE_URL: /api/v1
+    build: .
     ports:
-      - "${FRONTEND_PORT:-5173}:5173"
+      - '${FRONTEND_PORT}:5173'
     networks:
       - isep
 networks:
   isep:
     driver: bridge
-
